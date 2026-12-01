@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FlowDesk — 轻量工作流</title>
+<style>
+:root{--bg:#f5f6fa;--panel:#fff;--ink:#172033;--muted:#7b8498;--line:#e8ebf2;--accent:#6258e8;--shadow:0 12px 32px #26304a0d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 5vw;position:sticky;top:0;z-index:2}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.6px}.brand span{color:var(--accent)}.topright{display:flex;gap:12px;align-items:center;color:var(--muted)}
+main{max-width:1180px;margin:36px auto;padding:0 24px}.eyebrow{color:var(--accent);font-weight:700;font-size:11px;letter-spacing:1.6px;text-transform:uppercase}
+h1{font-size:30px;letter-spacing:-1px;margin:7px 0}.sub{color:var(--muted);margin:0}
+.actions{display:flex;gap:10px;align-items:center;margin:24px 0}.btn{border:0;border-radius:10px;padding:10px 15px;font-weight:700;cursor:pointer;background:var(--accent);color:white}.btn.secondary{background:white;color:#505a70;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0}.stat,.lane{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat{padding:16px 18px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:26px;margin-top:5px}
+.board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}.lane{padding:13px;min-height:290px}.lanehead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:800}.count{background:#f0f1f7;color:#697187;border-radius:20px;padding:2px 8px;font-size:12px}
+.task{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px;margin:9px 0;box-shadow:0 4px 12px #26304a08}.task h3{font-size:14px;margin:0 0 7px}.task p{color:var(--muted);font-size:12px;margin:0 0 12px}.meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px}.tag{padding:3px 7px;border-radius:6px;background:#f0efff;color:#6258c9;font-weight:700}.moves{display:flex;gap:5px;margin-top:11px}.moves button{flex:1;background:#f6f7fb;border:1px solid var(--line);border-radius:7px;padding:5px;cursor:pointer;color:#596176;font-size:11px}
+.empty{color:#a1a8b8;text-align:center;padding:32px 5px;font-size:12px}
+dialog{border:0;border-radius:18px;padding:24px;width:min(420px,calc(100% - 28px));box-shadow:0 20px 70px #11182740}dialog::backdrop{background:#17203366}dialog h2{margin:0 0 18px}label{display:block;font-weight:700;font-size:12px;margin:12px 0 5px}input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit}textarea{resize:vertical}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+footer{text-align:center;color:#9aa1b1;font-size:11px;padding:30px}
+@media(max-width:850px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){header{padding:0 18px}main{margin:25px auto;padding:0 15px}.board{grid-template-columns:1fr}.topright .hint{display:none}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Flow<span>Desk</span></div><div class="topright"><span class="hint">个人工作流空间</span><span>● 在线</span></div></header>
+<main>
+<div class="eyebrow">WORKFLOW OVERVIEW</div><h1>把事情，一步步推进。</h1><p class="sub">一个轻量任务流：收集 → 进行中 → 待确认 → 已完成。</p>
+<div class="actions"><button class="btn" id="addBtn">＋ 新建任务</button><button class="btn secondary" id="resetBtn">恢复示例数据</button></div>
+<section class="stats" id="stats"></section>
+<section class="board" id="board"></section>
+</main>
+<footer>FlowDesk Demo · 数据保存在当前浏览器，不会上传服务器</footer>
+<dialog id="modal"><form id="taskForm"><h2>创建新任务</h2><label for="title">任务名称</label><input id="title" required maxlength="70" placeholder="例如：整理本周产品需求"><label for="desc">补充说明</label><textarea id="desc" rows="3" placeholder="这件事要达成什么结果？"></textarea><label for="owner">负责人</label><input id="owner" maxlength="24" placeholder="例如：我"><label for="priority">优先级</label><select id="priority"><option>普通</option><option>高</option><option>低</option></select><div class="modal-actions"><button type="button" class="btn secondary" id="cancelBtn">取消</button><button class="btn" type="submit">创建任务</button></div></form></dialog>
+<script>
+const stages=[{id:"inbox",name:"待处理"},{id:"doing",name:"进行中"},{id:"review",name:"待确认"},{id:"done",name:"已完成"}];
+const seed=[
+{id:1,title:"梳理新产品核心需求",desc:"明确首批用户、关键场景和MVP边界",owner:"我",priority:"高",stage:"inbox",date:"今天"},
+{id:2,title:"制作首页线框稿",desc:"完成桌面端主流程和关键页面",owner:"设计",priority:"普通",stage:"inbox",date:"今天"},
+{id:3,title:"搭建任务看板",desc:"支持新增任务与状态流转",owner:"我",priority:"高",stage:"doing",date:"今天"},
+{id:4,title:"检查移动端布局",desc:"验证窄屏下的卡片和表单体验",owner:"产品",priority:"普通",stage:"review",date:"明天"},
+{id:5,title:"确定项目名称",desc:"统一演示版本的产品命名",owner:"我",priority:"低",stage:"done",date:"昨天"}
+];
+let tasks=load();
+function load(){try{return JSON.parse(localStorage.getItem("flowdesk-tasks"))||seed.map(x=>({...x}))}catch{return seed.map(x=>({...x}))}}
+function save(){localStorage.setItem("flowdesk-tasks",JSON.stringify(tasks));render()}
+function render(){
+const total=tasks.length,done=tasks.filter(t=>t.stage==="done").length,active=tasks.filter(t=>t.stage==="doing").length,review=tasks.filter(t=>t.stage==="review").length;
+document.getElementById("stats").innerHTML=[["全部任务",total],["进行中",active],["待确认",review],["完成率",total?Math.round(done/total*100)+"%":"0%"]].map(([a,b])=>'<div class="stat"><small>'+a+'</small><strong>'+b+'</strong></div>').join("");
+document.getElementById("board").innerHTML=stages.map((s,i)=>{const list=tasks.filter(t=>t.stage===s.id);return '<div class="lane"><div class="lanehead"><span>'+s.name+'</span><span class="count">'+list.length+'</span></div>'+(list.length?list.map(t=>'<article class="task"><h3>'+esc(t.title)+'</h3><p>'+esc(t.desc||"暂无补充说明")+'</p><div class="meta"><span class="tag">'+esc(t.priority)+'优先级</span><span>'+esc(t.owner||"未分配")+' · '+esc(t.date)+'</span></div><div class="moves">'+(i>0?'<button data-move="'+t.id+'" data-to="'+stages[i-1].id+'">← 上一步</button>':'')+(i<3?'<button data-move="'+t.id+'" data-to="'+stages[i+1].id+'">下一步 →</button>':'')+'<button data-delete="'+t.id+'">删除</button></div></article>').join(""):'<div class="empty">还没有任务</div>')+'</div>'}).join("");
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+document.getElementById("addBtn").onclick=()=>document.getElementById("modal").showModal();
+document.getElementById("cancelBtn").onclick=()=>document.getElementById("modal").close();
+document.getElementById("taskForm").onsubmit=e=>{e.preventDefault();tasks.unshift({id:Date.now(),title:title.value.trim(),desc:desc.value.trim(),owner:owner.value.trim()||"我",priority:priority.value,stage:"inbox",date:"刚刚"});e.target.reset();document.getElementById("modal").close();save()};
+document.getElementById("board").onclick=e=>{const m=e.target.closest("[data-move]"),d=e.target.closest("[data-delete]");if(m){const t=tasks.find(x=>x.id===Number(m.dataset.move));if(t){t.stage=m.dataset.to;save()}}if(d&&confirm("确定删除这个任务？")){tasks=tasks.filter(x=>x.id!==Number(d.dataset.delete));save()}};
+document.getElementById("resetBtn").onclick=()=>{if(confirm("恢复为初始示例任务？")){tasks=seed.map(x=>({...x}));save()}};
+render();
+</script>
+</body></html>
